@@ -424,6 +424,17 @@ def generator_view(request):
                         return JsonResponse({
                             "error": f"GitHub rejected the start request: {error_msg}. {hint}"
                         }, status=502)
+                    if "Actions has been disabled" in error_msg:
+                        repo = f"{_settings.GHUSER}/{_settings.REPONAME}"
+                        hint = ("该仓库的 GitHub Actions 被关闭了（fork 默认关闭，或被 GitHub 自动停用）。"
+                                f"打开 https://github.com/{repo}/settings/actions ，把 Actions permissions "
+                                "设为 Allow all actions and reusable workflows，再到 "
+                                f"https://github.com/{repo}/actions 点击绿色的 Enable Actions 按钮"
+                                "（若出现提示横幅）。若开关置灰或保存后回滚，检查账号级策略 "
+                                "https://github.com/settings/actions 和 GitHub 发来的停用通知邮件。")
+                        return JsonResponse({
+                            "error": f"GitHub rejected the start request: {error_msg}. {hint}"
+                        }, status=502)
                     return JsonResponse({"error": f"GitHub rejected the start request: {error_msg}"}, status=500)
                 
                 new_github_run.github_run_id = github_data.get('workflow_run_id')
