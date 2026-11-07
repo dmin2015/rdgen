@@ -275,7 +275,7 @@ jobs:
             wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allowCustom.py
             python allowCustom.py
             wget ${{ env.PATCH_BASE }}/removeSetupServerTip.diff
-            git apply removeSetupServerTip.diff
+            git apply --ignore-whitespace removeSetupServerTip.diff
             echo -n "${{ env.custom }}" | cat > ./custom_.txt
             # sed -i '/intl:/a \ \ archive: ^3.6.1' ./flutter/pubspec.yaml
             sed -i -e 's|https://admin.rustdesk.com|${{ env.apiServer }}|' ./src/common.rs
@@ -318,7 +318,7 @@ jobs:
           shell: bash
           command: |
             wget ${{ env.PATCH_BASE }}/cycle_monitor.diff
-            git apply cycle_monitor.diff
+            git apply --ignore-whitespace cycle_monitor.diff
 
       - name: use X for offline display instead of orange circle
         if: env.xOffline == 'true'
@@ -329,7 +329,7 @@ jobs:
           shell: bash
           command: |
             wget ${{ env.PATCH_BASE }}/xoffline.diff
-            git apply xoffline.diff
+            git apply --ignore-whitespace xoffline.diff
 
       - name: hide-cm
         if: env.hidecm == 'true'
@@ -340,7 +340,7 @@ jobs:
           shell: bash
           command: |
             wget ${{ env.PATCH_BASE }}/hidecm.diff
-            git apply hidecm.diff
+            git apply --ignore-whitespace hidecm.diff
         
       - name: removeNewVersionNotif
         continue-on-error: true
@@ -363,7 +363,7 @@ jobs:
           continue_on_error: true
           command: |
             wget ${{ env.PATCH_BASE }}/singleTagSelect.diff
-            git apply singleTagSelect.diff
+            git apply --ignore-whitespace singleTagSelect.diff
 
       - name: Restore bridge files
         if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
@@ -510,7 +510,7 @@ jobs:
                   pushd /opt/flutter
                 ;;
               esac
-              git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+              git apply --ignore-whitespace ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
               popd
             fi
 

@@ -212,7 +212,7 @@ jobs:
           wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allowCustom.py
           python allowCustom.py
           wget ${{ env.PATCH_BASE }}/removeSetupServerTip.diff
-          git apply removeSetupServerTip.diff
+          git apply --ignore-whitespace removeSetupServerTip.diff
             
           # Update pubspec.yaml with proper YAML formatting
           cp ./flutter/pubspec.yaml ./flutter/pubspec.yaml.bak
@@ -252,7 +252,7 @@ jobs:
         continue-on-error: true
         run: |
             cd $(dirname $(dirname $(which flutter)))
-            [[ "3.24.5" == ${{env.FLUTTER_VERSION}} ]] && git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+            [[ "3.24.5" == ${{env.FLUTTER_VERSION}} ]] && git apply --ignore-whitespace ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
       
       - name: Workaround for flutter issue
         shell: bash
@@ -431,21 +431,21 @@ jobs:
         if: env.cycleMonitor == 'true'
         run: |
           wget ${{ env.PATCH_BASE }}/cycle_monitor.diff
-          git apply cycle_monitor.diff
+          git apply --ignore-whitespace cycle_monitor.diff
   
       - name: use X for offline display instead of orange circle
         continue-on-error: true
         if: env.xOffline == 'true'
         run: |
           wget ${{ env.PATCH_BASE }}/xoffline.diff
-          git apply xoffline.diff
+          git apply --ignore-whitespace xoffline.diff
 
       - name: hide-cm
         continue-on-error: true
         if: env.hidecm == 'true'
         run: |
           wget ${{ env.PATCH_BASE }}/hidecm.diff
-          git apply hidecm.diff
+          git apply --ignore-whitespace hidecm.diff
 
       - name: removeNewVersionNotif
         continue-on-error: true
@@ -468,7 +468,7 @@ jobs:
           continue_on_error: true
           command: |
             wget ${{ env.PATCH_BASE }}/singleTagSelect.diff
-            git apply singleTagSelect.diff
+            git apply --ignore-whitespace singleTagSelect.diff
 
       - name: Restore bridge files
         uses: actions/download-artifact@master

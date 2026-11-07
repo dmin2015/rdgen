@@ -265,7 +265,7 @@ jobs:
             python allowCustom.py
             # Remove Setup Server Tip
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/removeSetupServerTip.diff" -OutFile removeSetupServerTip.diff
-            git apply removeSetupServerTip.diff
+            git apply --ignore-whitespace removeSetupServerTip.diff
 
       - name: Install LLVM and Clang
         uses: KyleMayes/install-llvm-action@v1
@@ -292,7 +292,7 @@ jobs:
         run: |
           cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
           cd $(dirname $(dirname $(which flutter)))
-          [[ "3.24.5" == ${{env.FLUTTER_VERSION}} ]] && git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+          [[ "3.24.5" == ${{env.FLUTTER_VERSION}} ]] && git apply --ignore-whitespace flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -384,7 +384,7 @@ jobs:
           continue_on_error: true
           command: |
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/cycle_monitor.diff" -OutFile cycle_monitor.diff
-            git apply cycle_monitor.diff
+            git apply --ignore-whitespace cycle_monitor.diff
 
       - name: use X for offline display instead of orange circle
         if: env.xOffline == 'true'
@@ -396,7 +396,7 @@ jobs:
           continue_on_error: true
           command: |
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/xoffline.diff" -OutFile xoffline.diff
-            git apply xoffline.diff
+            git apply --ignore-whitespace xoffline.diff
 
       - name: removeNewVersionNotif
         continue-on-error: true
@@ -420,7 +420,7 @@ jobs:
           continue_on_error: true
           command: |
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/singleTagSelect.diff" -OutFile singleTagSelect.diff
-            git apply singleTagSelect.diff
+            git apply --ignore-whitespace singleTagSelect.diff
 
       # - name: run as admin
       #   continue-on-error: true

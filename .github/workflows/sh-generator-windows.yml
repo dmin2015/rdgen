@@ -258,7 +258,7 @@ jobs:
             python allowCustom.py
             # Remove Setup Server Tip
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/removeSetupServerTip.diff" -OutFile removeSetupServerTip.diff
-            git apply removeSetupServerTip.diff  
+            git apply --ignore-whitespace removeSetupServerTip.diff  
           
       - name: magick stuff
         if: ${{ env.iconlink_url != 'false' }}
@@ -312,7 +312,7 @@ jobs:
           continue_on_error: true
           command: |
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/cycle_monitor.diff" -OutFile cycle_monitor.diff
-            git apply cycle_monitor.diff
+            git apply --ignore-whitespace cycle_monitor.diff
 
       - name: use X for offline display instead of orange circle
         if: env.xOffline == 'true'
@@ -324,7 +324,7 @@ jobs:
           continue_on_error: true
           command: |
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/xoffline.diff" -OutFile xoffline.diff
-            git apply xoffline.diff
+            git apply --ignore-whitespace xoffline.diff
 
       - name: removeNewVersionNotif
         continue-on-error: true
@@ -348,7 +348,7 @@ jobs:
           continue_on_error: true
           command: |
             Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/singleTagSelect.diff" -OutFile singleTagSelect.diff
-            git apply singleTagSelect.diff
+            git apply --ignore-whitespace singleTagSelect.diff
 
       - name: replace flutter icons
         if: ${{ env.iconlink_url != 'false' }}
