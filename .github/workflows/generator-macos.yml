@@ -704,6 +704,24 @@ jobs:
             exit 1
           fi
 
+      - name: Publish to rustdesk-api
+        if: ${{ env.releaseApiUrl != '' && env.releaseToken != '' }}
+        shell: bash
+        env:
+          RELEASE_LATEST: ${{ env.releaseLatest }}
+        run: |
+          curl -sSL -o publish_release.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/publish_release.py"
+          PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
+          "$PY" publish_release.py \
+            --api-url "${{ env.releaseApiUrl }}" \
+            --token "${{ env.releaseToken }}" \
+            --tag "${{ env.app_version || env.VERSION }}" \
+            --version "${{ env.app_version || env.VERSION }}" \
+            --platform "macos" \
+            --arch "${{ matrix.job.arch }}" \
+            --notes "rdgen build ${{ env.uuid }} (${{ env.VERSION }})" \
+            --file "./${{ env.filename }}-${{ matrix.job.arch }}.dmg"
+
       - name: Create GitHub Release and upload assets
         uses: softprops/action-gh-release@v2
         with:

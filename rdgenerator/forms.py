@@ -66,6 +66,19 @@ class GenerateForm(forms.Form):
         help_text="1.5.x 客户端会下载 rustdesk-update.json 与 .sig 并用这把公钥验签；把它编译进客户端的 TRUSTED_UPDATE_KEYS。"
                   "1.4.x 没有签名校验，只填检查地址即可。")
 
+    # 构建完成后自动发布到自建 rustdesk-api（配合上面的自动更新检查地址）
+    releaseApiUrl = forms.CharField(
+        label="API 后台地址（构建完成后自动上传产物）", required=False,
+        help_text="例如 https://rd.siss.run。填了这项和发布令牌后，每次构建结束会把安装包自动传到后台并发布为新版本，"
+                  "客户端即可通过上面的「自动更新检查地址」检查到更新。留空则只生成 GitHub Release。")
+    releaseToken = forms.CharField(
+        label="发布令牌（rustdesk-api release.token）", required=False,
+        widget=forms.PasswordInput(render_value=True),
+        help_text="对应服务端 conf/config.yaml 里 release.token，与后台管理员账号无关。")
+    releaseLatest = forms.BooleanField(
+        label="构建完成后立即设为最新版本", required=False, initial=True,
+        help_text="关闭时只上传并发布版本，需要到后台手动点「设为最新」客户端才会升级。")
+
     compname = forms.CharField(label="公司名称",required=False)
 
     #Visual

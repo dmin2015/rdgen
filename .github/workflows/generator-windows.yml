@@ -643,6 +643,25 @@ jobs:
         run: |
           mv ./SignOutput/rustdesk.msi "./SignOutput/${{ env.filename }}.msi" || echo "rustdesk"
 
+      - name: Publish to rustdesk-api
+        if: ${{ env.releaseApiUrl != '' && env.releaseToken != '' }}
+        shell: bash
+        env:
+          RELEASE_LATEST: ${{ env.releaseLatest }}
+        run: |
+          curl -sSL -o publish_release.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/publish_release.py"
+          PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
+          "$PY" publish_release.py \
+            --api-url "${{ env.releaseApiUrl }}" \
+            --token "${{ env.releaseToken }}" \
+            --tag "${{ env.app_version || env.VERSION }}" \
+            --version "${{ env.app_version || env.VERSION }}" \
+            --platform "windows" \
+            --arch "x86_64" \
+            --notes "rdgen build ${{ env.uuid }} (${{ env.VERSION }})" \
+            --file "./SignOutput/${{ env.filename }}.exe" \
+            --file "./SignOutput/${{ env.filename }}.msi"
+
       - name: Create GitHub Release and upload assets
         uses: softprops/action-gh-release@v2
         with:

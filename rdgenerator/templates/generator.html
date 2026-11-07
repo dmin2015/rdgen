@@ -327,6 +327,21 @@
                     <label for="{{ form.updatePublicKey.id_for_label }}">自动更新签名公钥（可选，ed25519）：</label>
                     {{ form.updatePublicKey }}
                     <div class="help-text">{{ form.updatePublicKey.help_text }}</div><br>
+                    <div style="border-top:1px dashed #ccc;margin:14px 0 12px;padding-top:12px;">
+                        <strong>构建完成后自动发布到 API 后台</strong>
+                        <div class="help-text" style="margin:6px 0 10px;">
+                            填下面两项后，安装包会自动上传到 rustdesk-api 并发布为新版本；配合上面的
+                            「自动更新检查地址」和「签名公钥」，客户端就能直接检查到更新。
+                        </div>
+                        <label for="{{ form.releaseApiUrl.id_for_label }}">API 后台地址（可选）：</label>
+                        {{ form.releaseApiUrl }}
+                        <div class="help-text">{{ form.releaseApiUrl.help_text }}</div><br>
+                        <label for="{{ form.releaseToken.id_for_label }}">发布令牌（可选）：</label>
+                        {{ form.releaseToken }}
+                        <div class="help-text">{{ form.releaseToken.help_text }}</div><br>
+                        <label>{{ form.releaseLatest }} 构建完成后立即设为最新版本</label>
+                        <div class="help-text">{{ form.releaseLatest.help_text }}</div><br>
+                    </div>
                     <label for="{{ form.compname.id_for_label }}">版权所属公司名（替换 Purslane Ltd）：</label>
                     {{ form.compname }}<br><br>
             </div>

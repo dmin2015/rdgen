@@ -69,6 +69,17 @@ def generator_view(request):
                         "error": "开启了自动更新，但「自定义新版本下载地址」还是官方默认值。"
                                  "请填写你自己的域名，或直接填「自动更新检查地址」。"
                     }, status=400)
+            releaseApiUrl = form.cleaned_data['releaseApiUrl'].strip().rstrip('/')
+            releaseToken = form.cleaned_data['releaseToken'].strip()
+            releaseLatest = form.cleaned_data['releaseLatest']
+            if bool(releaseApiUrl) != bool(releaseToken):
+                return JsonResponse({
+                    "error": "「API 后台地址」和「发布令牌」必须同时填写（或同时留空）。"
+                }, status=400)
+            if releaseApiUrl and not re.match(r'^https?://[^\s/]+(/[^\s]*)?$', releaseApiUrl):
+                return JsonResponse({
+                    "error": "API 后台地址格式不对，应形如 https://rd.example.com（可带路径，不要结尾斜杠）。"
+                }, status=400)
             direction = form.cleaned_data['direction']
             installation = form.cleaned_data['installation']
             settings = form.cleaned_data['settings']
@@ -290,6 +301,9 @@ def generator_view(request):
                 "app_version": app_version,
                 "update_url": updateUrl,
                 "update_public_key": updatePublicKey,
+                "releaseApiUrl": releaseApiUrl,
+                "releaseToken": releaseToken,
+                "releaseLatest": 'true' if releaseLatest else 'false',
                 "delayFix": 'true' if delayFix else 'false',
                 "rdgen":'true',
                 "cycleMonitor": 'true' if cycleMonitor else 'false',

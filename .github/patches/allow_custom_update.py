@@ -30,9 +30,14 @@ What it changes:
 Server contract expected by the patched 1.5.x client:
 
     POST {update-url}          -> {"url": "https://dl.example.com/rustdesk/rustdesk/releases/tag/v1.5.1"}
-    GET  .../tag/v1.5.1/rustdesk-update.json
-    GET  .../tag/v1.5.1/rustdesk-update.json.sig
+    GET  .../download/v1.5.1/rustdesk-update.json
+    GET  .../download/v1.5.1/rustdesk-update.json.sig
     GET  .../download/v1.5.1/<artifact file name referenced by the metadata>
+
+    (The sidecars live under /releases/download/<release_id>/, NOT under
+     /releases/tag/ - localize_artifact_prefix() derives that prefix from the
+     release page URL's origin. The /tag/<release_id> route is only the value
+     returned by the version check; it is for humans, not for the updater.)
 
 The metadata signature is ed25519. Sign the exact bytes of rustdesk-update.json
 with your private key and serve it as
