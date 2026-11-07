@@ -62,7 +62,8 @@ jobs:
         run: |
           git clone https://github.com/rustdesk-org/RustDeskTempTopMostWindow RustDeskTempTopMostWindow
 
-        # Build. commit 53b548a5398624f7149a382000397993542ad796 is tag v0.3
+        # Build. 1.4.9+ and 1.5.x need the show/hide IPC messages that are not in
+        # v0.3 (53b548a); ecd8d6a is what rustdesk's own workflow pins.
       - name: Build the project
         uses: nick-fields/retry@v3
         with:
@@ -70,7 +71,7 @@ jobs:
           max_attempts: 3
           shell: pwsh
           command: |
-            cd RustDeskTempTopMostWindow && git checkout 53b548a5398624f7149a382000397993542ad796
+            cd RustDeskTempTopMostWindow && git checkout ecd8d6a139eee76845ea66423fb739af450fda90
             if ($env:privacylink_url -and $env:privacylink_url -ne "false") {
               Invoke-WebRequest -Uri $env:privacylink_url -OutFile privacy.png
               Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/privacyScreen.py -OutFile privacyScreen.py

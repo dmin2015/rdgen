@@ -1,0 +1,18 @@
+diff --git a/flutter/lib/common/widgets/address_book.dart b/flutter/lib/common/widgets/address_book.dart
+index 054a166..9139f8a 100644
+--- a/flutter/lib/common/widgets/address_book.dart
++++ b/flutter/lib/common/widgets/address_book.dart
+@@ -332,9 +332,11 @@ class _AddressBookState extends State<AddressBook> {
+             tags: gFFI.abModel.selectedTags,
+             onTap: () {
+               if (gFFI.abModel.selectedTags.contains(e)) {
+-                gFFI.abModel.selectedTags.remove(e);
++                gFFI.abModel.selectedTags.clear();
+               } else {
+-                gFFI.abModel.selectedTags.add(e);
++                gFFI.abModel.selectedTags
++                  ..clear()
++                  ..add(e);
+               }
+             },
+             showActionMenu: editPermission);

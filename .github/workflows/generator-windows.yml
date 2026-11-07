@@ -34,9 +34,12 @@ env:
   TAG_NAME: "${{ inputs.upload-tag }}"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   # vcpkg version: 2024.07.12
-  VCPKG_COMMIT_ID: "120deac3062162151622ca4860575a33844ba10b"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   ARMV7_VCPKG_COMMIT_ID: "6f29f12e82a8293156836ad81cc9bf5af41fe836"
   VERSION: "${{ inputs.version }}"
+  # 1.5.x needs its own patch set (the 1.4.x hunks do not apply to the
+  # 1.5 source layout). Keep both sets and pick by version.
+  PATCH_BASE: ${{ startsWith(inputs.version, '1.5') && format('https://raw.githubusercontent.com/{0}/{1}/.github/patches/1.5', github.repository, github.sha) || 'https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches' }}
   NDK_VERSION: "r28c"
   #signing keys env variable checks
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
@@ -261,7 +264,7 @@ jobs:
             Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allowCustom.py -OutFile allowCustom.py
             python allowCustom.py
             # Remove Setup Server Tip
-            Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/removeSetupServerTip.diff -OutFile removeSetupServerTip.diff
+            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/removeSetupServerTip.diff" -OutFile removeSetupServerTip.diff
             git apply removeSetupServerTip.diff
 
       - name: Install LLVM and Clang
@@ -380,7 +383,7 @@ jobs:
           shell: pwsh
           continue_on_error: true
           command: |
-            Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/cycle_monitor.diff -OutFile cycle_monitor.diff
+            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/cycle_monitor.diff" -OutFile cycle_monitor.diff
             git apply cycle_monitor.diff
 
       - name: use X for offline display instead of orange circle
@@ -392,7 +395,7 @@ jobs:
           shell: pwsh
           continue_on_error: true
           command: |
-            Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/xoffline.diff -OutFile xoffline.diff
+            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/xoffline.diff" -OutFile xoffline.diff
             git apply xoffline.diff
 
       - name: removeNewVersionNotif
@@ -401,7 +404,11 @@ jobs:
         shell: bash
         run: | 
           sed -i -e 's|updateUrl.isNotEmpty|false|' ./flutter/lib/desktop/pages/desktop_home_page.dart
-          sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
+          # 1.5.x rewrote do_check_software_update(); this range sed would
+          # swallow the whole function body and break the build.
+          if [[ "${{ inputs.version }}" != 1.5* ]]; then
+            sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
+          fi
 
       - name: single tag selection
         if: env.singleTagSelect == 'true'
@@ -412,7 +419,7 @@ jobs:
           shell: pwsh
           continue_on_error: true
           command: |
-            Invoke-WebRequest -Uri https://raw.githubusercontent.com/dmin2015/rdgen/refs/heads/master/.github/patches/singleTagSelect.diff -OutFile singleTagSelect.diff
+            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/singleTagSelect.diff" -OutFile singleTagSelect.diff
             git apply singleTagSelect.diff
 
       # - name: run as admin

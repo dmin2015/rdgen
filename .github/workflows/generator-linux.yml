@@ -34,9 +34,12 @@ env:
   TAG_NAME: "${{ inputs.upload-tag }}"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   # vcpkg version: 2024.07.12
-  VCPKG_COMMIT_ID: "120deac3062162151622ca4860575a33844ba10b"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   ARMV7_VCPKG_COMMIT_ID: "6f29f12e82a8293156836ad81cc9bf5af41fe836"
   VERSION: "${{ inputs.version }}"
+  # 1.5.x needs its own patch set (the 1.4.x hunks do not apply to the
+  # 1.5 source layout). Keep both sets and pick by version.
+  PATCH_BASE: ${{ startsWith(inputs.version, '1.5') && format('https://raw.githubusercontent.com/{0}/{1}/.github/patches/1.5', github.repository, github.sha) || 'https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches' }}
   NDK_VERSION: "r28c"
   #signing keys env variable checks
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
@@ -271,7 +274,7 @@ jobs:
             sed -i -e 's|OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=|${{ env.key }}|' ./libs/hbb_common/src/config.rs
             wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allowCustom.py
             python allowCustom.py
-            wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/removeSetupServerTip.diff
+            wget ${{ env.PATCH_BASE }}/removeSetupServerTip.diff
             git apply removeSetupServerTip.diff
             echo -n "${{ env.custom }}" | cat > ./custom_.txt
             # sed -i '/intl:/a \ \ archive: ^3.6.1' ./flutter/pubspec.yaml
@@ -314,7 +317,7 @@ jobs:
           max_attempts: 3
           shell: bash
           command: |
-            wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/cycle_monitor.diff
+            wget ${{ env.PATCH_BASE }}/cycle_monitor.diff
             git apply cycle_monitor.diff
 
       - name: use X for offline display instead of orange circle
@@ -325,7 +328,7 @@ jobs:
           max_attempts: 3
           shell: bash
           command: |
-            wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/xoffline.diff
+            wget ${{ env.PATCH_BASE }}/xoffline.diff
             git apply xoffline.diff
 
       - name: hide-cm
@@ -336,7 +339,7 @@ jobs:
           max_attempts: 3
           shell: bash
           command: |
-            wget https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/hidecm.diff
+            wget ${{ env.PATCH_BASE }}/hidecm.diff
             git apply hidecm.diff
         
       - name: removeNewVersionNotif
@@ -344,7 +347,11 @@ jobs:
         if: env.removeNewVersionNotif == 'true'
         run: | 
           sed -i -e 's|updateUrl.isNotEmpty|false|' ./flutter/lib/desktop/pages/desktop_home_page.dart
-          sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
+          # 1.5.x rewrote do_check_software_update(); this range sed would
+          # swallow the whole function body and break the build.
+          if [[ "${{ inputs.version }}" != 1.5* ]]; then
+            sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
+          fi
 
       - name: single tag selection
         if: env.singleTagSelect == 'true'
@@ -355,7 +362,7 @@ jobs:
           shell: bash
           continue_on_error: true
           command: |
-            wget https://raw.githubusercontent.com/dmin2015/rdgen/refs/heads/master/.github/patches/singleTagSelect.diff
+            wget ${{ env.PATCH_BASE }}/singleTagSelect.diff
             git apply singleTagSelect.diff
 
       - name: Restore bridge files

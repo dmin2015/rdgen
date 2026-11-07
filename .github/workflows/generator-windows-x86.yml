@@ -39,9 +39,12 @@ env:
   #  Or we may face build issue like 
   #  https://github.com/rustdesk/rustdesk/actions/runs/14414119794/job/40427970174
   # 2. Update the `VCPKG_COMMIT_ID` in `ci.yml` and `playground.yml`.
-  VCPKG_COMMIT_ID: "120deac3062162151622ca4860575a33844ba10b"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   ARMV7_VCPKG_COMMIT_ID: "6f29f12e82a8293156836ad81cc9bf5af41fe836" # 2025.01.13, got "/opt/artifacts/vcpkg/vcpkg: No such file or directory" with latest version
   VERSION: "${{ inputs.version }}"
+  # 1.5.x needs its own patch set (the 1.4.x hunks do not apply to the
+  # 1.5 source layout). Keep both sets and pick by version.
+  PATCH_BASE: ${{ startsWith(inputs.version, '1.5') && format('https://raw.githubusercontent.com/{0}/{1}/.github/patches/1.5', github.repository, github.sha) || 'https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches' }}
   NDK_VERSION: "r28c"
   #signing keys env variable checks
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
@@ -315,7 +318,11 @@ jobs:
         shell: bash
         run: | 
           sed -i -e 's|{software_update_url ? <UpdateMe /> : ""}||' ./src/ui/index.tis
-          sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
+          # 1.5.x rewrote do_check_software_update(); this range sed would
+          # swallow the whole function body and break the build.
+          if [[ "${{ inputs.version }}" != 1.5* ]]; then
+            sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
+          fi
 
       - name: Build rustdesk
         id: build
