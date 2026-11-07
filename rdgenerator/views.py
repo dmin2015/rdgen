@@ -50,6 +50,25 @@ def generator_view(request):
                 urlLink = "https://rustdesk.com"
             if not downloadLink:
                 downloadLink = "https://rustdesk.com/download"
+            app_version = form.cleaned_data['app_version'].strip()
+            updateUrl = form.cleaned_data['updateUrl'].strip()
+            updatePublicKey = form.cleaned_data['updatePublicKey'].strip()
+            if app_version and not re.match(r'^\d+\.\d+\.\d+([-+][0-9A-Za-z.]+)?$', app_version):
+                return JsonResponse({
+                    "error": "自定义版本号格式不对：应为 1.5.1 或 1.5.1+1 这类形式（数字三段，可选 -/+ 后缀）。"
+                }, status=400)
+            if not updateUrl and updatePublicKey:
+                updateUrl = downloadLink.rstrip('/') + "/api/version/latest"
+            if updateUrl:
+                if not updateUrl.startswith("https://"):
+                    return JsonResponse({
+                        "error": "自动更新检查地址必须是 https（客户端只接受 https 的更新地址）。"
+                    }, status=400)
+                if "rustdesk.com/download/api/version/latest" in updateUrl:
+                    return JsonResponse({
+                        "error": "开启了自动更新，但「自定义新版本下载地址」还是官方默认值。"
+                                 "请填写你自己的域名，或直接填「自动更新检查地址」。"
+                    }, status=400)
             direction = form.cleaned_data['direction']
             installation = form.cleaned_data['installation']
             settings = form.cleaned_data['settings']
@@ -268,6 +287,9 @@ def generator_view(request):
                 "genurl":_settings.GENURL,
                 "urlLink":urlLink,
                 "downloadLink":downloadLink,
+                "app_version": app_version,
+                "update_url": updateUrl,
+                "update_public_key": updatePublicKey,
                 "delayFix": 'true' if delayFix else 'false',
                 "rdgen":'true',
                 "cycleMonitor": 'true' if cycleMonitor else 'false',

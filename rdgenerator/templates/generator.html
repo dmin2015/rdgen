@@ -318,6 +318,15 @@
                     {{ form.urlLink }}<br><br>
                     <label for="{{ form.downloadLink.id_for_label }}">自定义更新下载地址（替换 https://rustdesk.com/download）：</label>
                     {{ form.downloadLink }}<br><br>
+                    <label for="{{ form.app_version.id_for_label }}">自定义版本号（可选，留空则用所选 tag 原样构建）：</label>
+                    {{ form.app_version }}
+                    <div class="help-text">{{ form.app_version.help_text }}</div><br>
+                    <label for="{{ form.updateUrl.id_for_label }}">自动更新检查地址（可选）：</label>
+                    {{ form.updateUrl }}
+                    <div class="help-text">{{ form.updateUrl.help_text }}</div><br>
+                    <label for="{{ form.updatePublicKey.id_for_label }}">自动更新签名公钥（可选，ed25519）：</label>
+                    {{ form.updatePublicKey }}
+                    <div class="help-text">{{ form.updatePublicKey.help_text }}</div><br>
                     <label for="{{ form.compname.id_for_label }}">版权所属公司名（替换 Purslane Ltd）：</label>
                     {{ form.compname }}<br><br>
             </div>

@@ -50,6 +50,22 @@ class GenerateForm(forms.Form):
     key = forms.CharField(label="密钥", required=False)
     urlLink = forms.CharField(label="自定义链接域名", required=False)
     downloadLink = forms.CharField(label="自定义新版本下载地址", required=False)
+
+    #Auto update (self-hosted)
+    app_version = forms.CharField(
+        label="自定义版本号（留空则用所选版本 tag 原样构建）", required=False,
+        help_text="写入 Cargo.toml 的 package.version，不会切换 git tag。用于同一 tag 下反复出包做小版本升级，"
+                  "例如 1.5.1+1、1.5.1+2 —— 带 + 的构建号会被客户端按数值比较（需同时开启自动更新检查）。"
+                  "注意：Windows MSI 要求纯数字四段版本，个别情况下带 + 会让 MSI 打包失败，遇到可改用 1.5.2 这类整版号。")
+    updateUrl = forms.CharField(
+        label="自动更新检查地址", required=False,
+        help_text="客户端向这个地址 POST 取最新版本；留空且填了公钥时，自动用「自定义新版本下载地址」+ /api/version/latest 拼接。"
+                  "自建 rustdesk-api 一般填 https://你的域名/api/version/latest。")
+    updatePublicKey = forms.CharField(
+        label="自动更新签名公钥（ed25519 base64/hex，留空则只改地址不校验）", required=False,
+        help_text="1.5.x 客户端会下载 rustdesk-update.json 与 .sig 并用这把公钥验签；把它编译进客户端的 TRUSTED_UPDATE_KEYS。"
+                  "1.4.x 没有签名校验，只填检查地址即可。")
+
     compname = forms.CharField(label="公司名称",required=False)
 
     #Visual
