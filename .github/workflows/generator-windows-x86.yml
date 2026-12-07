@@ -337,7 +337,9 @@ jobs:
         if: env.removeNewVersionNotif == 'true'
         shell: bash
         run: | 
-          sed -i -e 's|{software_update_url ? <UpdateMe /> : ""}||' ./src/ui/index.tis
+          # 1.5.4 在条件里加了 disable_installation / show_install_daemon，
+          # 原来的固定字符串匹配不到；改用正则兼容 1.5.1 与 1.5.4 两种写法。
+          sed -i -E 's|\{software_update_url[^}]*\? <UpdateMe /> : ""\}||g' ./src/ui/index.tis
           # 1.5.x rewrote do_check_software_update(); this range sed would
           # swallow the whole function body and break the build.
           if [[ "${{ inputs.version }}" != 1.5* ]]; then

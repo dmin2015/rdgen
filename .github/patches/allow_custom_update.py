@@ -245,6 +245,16 @@ def relax_artifact_rs(root: Path) -> None:
         || !parsed.username().is_empty()'''
     replace_block(target, old_block, new_block, "download host check relaxed")
 
+    # 1.5.4 adds password/port checks right after the username check. A
+    # self-hosted server often answers on an explicit port (:21114 / :8443),
+    # so drop the port check as well - credentials stay forbidden.
+    text, eol = load(target)
+    port_check = '''        || parsed.password().is_some()
+        || parsed.port().is_some()'''
+    if port_check in text:
+        save(target, text.replace(port_check, '''        || parsed.password().is_some()''', 1), eol)
+        print(f"[OK] {target}: explicit port allowed (1.5.4 layout)")
+
 
 def localize_artifact_prefix(root: Path) -> None:
     """Derive the metadata/artifact prefix from the update URL origin."""
