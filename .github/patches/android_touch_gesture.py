@@ -11,11 +11,15 @@ What it changes (only the mobile client, only in "Touch mode"):
   1. One-finger move  -> moves the canvas (pan) instead of dragging the remote
      mouse with the left button held down.
   2. One-finger hold  -> holding the finger still for 300 ms arms mouse-drag
-     mode: the left button is pressed on the next movement and released when
+     mode: the cursor is parked on the hold point and the left button is
+     pressed there on the next movement (not at the position of the first pan
+     event, which arrives late and can be tens of px away), then released when
      the finger is lifted. Holding still for 800 ms sends a right click at the
      finger position instead (no left button is pressed in that case).
   3. Two-finger gestures never move the canvas - one finger does the panning
-     now. The gesture locks to a single mode on its first frames:
+     now. Pinch and swipe are told apart by how far each signal has travelled
+     towards its own threshold (finger span 7% vs focal point 40 px), whichever
+     is further along locks the gesture to that mode:
        pinch            -> zoom in place around the anchor where the gesture
                            started (no extra pan, so zooming cannot drag the
                            canvas)
@@ -179,11 +183,18 @@ import 'dart:math';
       }
       if (_rdgenHoldDragging) {
         if (!_rdgenHoldLeftDown) {
-          // Warp the cursor to the finger and hold the left button, like a
-          // normal drag start.
-          await ffi.cursorModel.move(d.localPosition.dx, d.localPosition.dy);
+          // rdgen: press the left button at the point the finger was held on.
+          // The first pan event is often delivered tens of milliseconds after
+          // the finger starts moving, so d.localPosition is already away from
+          // the hold point; pressing there made a drag start off-target (e.g.
+          // above the icon).
+          await ffi.cursorModel
+              .move(_rdgenHoldPosition.dx, _rdgenHoldPosition.dy);
           await inputModel.sendMouse('down', MouseButtons.left);
           _rdgenHoldLeftDown = true;
+          // Skip this late frame so the cursor stays on the hold point; the
+          // next update follows the finger from there.
+          return;
         }
         // fall through to the drag handling below
       } else {
@@ -301,16 +312,26 @@ import 'dart:math';
       final rdgenScaleRatio = d.scale / _scale;
       _scale = d.scale;
       if (_rdgenTwoFingerMode == 0) {
-        // d.scale is cumulative for the gesture, so jitter cannot add up the
-        // way an accumulator would: >2% means a real pinch.
-        if ((d.scale - 1.0).abs() > 0.02) {
-          _rdgenTwoFingerMode = 1;
-        } else {
-          _rdgenSwipeAccum += d.focalPointDelta.dy;
-          if (_rdgenSwipeAccum.abs() > 12.0) {
-            _rdgenTwoFingerMode = 2;
-            _mouseScrollIntegral = 0;
-          }
+        // Decide between pinch and swipe by comparing how far each signal has
+        // travelled towards its own threshold, instead of testing them one
+        // after the other on the first frame. Two fingers never move in
+        // perfect sync, so a plain vertical swipe wobbles d.scale by a few
+        // percent; the old 2% test locked that into zoom immediately, which is
+        // why scrolling was so hard to trigger.
+        //
+        //   pinch  -> finger span changes by 7%
+        //   swipe  -> focal point moves 40 px vertically
+        //
+        // Whichever is further along wins (zoom gets a 1.5x head start, because
+        // a real pinch also drifts the focal point a little while a swipe only
+        // wobbles the span by a few percent), so a deliberate pinch still beats
+        // the focal drift it causes and a fast swipe wins within two frames.
+        _rdgenSwipeAccum += d.focalPointDelta.dy;
+        final rdgenZoomScore = (d.scale - 1.0).abs() / 0.07 * 1.5;
+        final rdgenScrollScore = _rdgenSwipeAccum.abs() / 40.0;
+        if (rdgenZoomScore > 1.0 || rdgenScrollScore > 1.0) {
+          _rdgenTwoFingerMode = rdgenZoomScore >= rdgenScrollScore ? 1 : 2;
+          _mouseScrollIntegral = 0;
         }
       }
       if (_rdgenTwoFingerMode == 1) {
@@ -428,6 +449,11 @@ import 'dart:math';
     // Drag mode armed. The left button is pressed by the first pan update,
     // so that a hold followed by a plain lift stays a single click.
     _rdgenHoldDragging = true;
+    // Park the cursor on the hold point as soon as the drag is armed. The user
+    // gets immediate feedback and the button press below lands where the
+    // finger actually was, not where the delayed pan event says it is.
+    await ffi.cursorModel
+        .move(_rdgenHoldPosition.dx, _rdgenHoldPosition.dy);
   }
 
   Future<void> _rdgenHoldRightFire() async {

@@ -297,7 +297,7 @@
                     <div id="androidTouchGestureRow">
                         <label for="{{ form.androidTouchGesture.id_for_label }}">安卓触屏模式手势（仅触屏模式，其他平台忽略）：</label>
                         {{ form.androidTouchGesture }}
-                        <div class="help-text">仅触屏模式：单指移动平移远程画面（画布）；按住不动 0.3 秒后用左键拖动（移动 = 拖动，抬起 = 释放）；按住不动 0.8 秒发送右键单击；双指上下滑动 = 鼠标滚轮，双指捏合 = 原地缩放（画布不移动），双指左右滑动不做处理（平移请用单指）。快速轻点仍然是左键单击。</div><br>
+                        <div class="help-text">仅触屏模式：单指移动平移远程画面（画布）；按住不动 0.3 秒后用左键拖动（左键按在手指按住的位置，不会跳到移动后的位置，抬起 = 释放）；按住不动 0.8 秒发送右键单击；双指上下滑动 = 鼠标滚轮，双指捏合 = 原地缩放（画布不移动），双指左右滑动不做处理（平移请用单指）。快速轻点仍然是左键单击。</div><br>
                     </div>
                     <div id="androidEncoderFallbackRow">
                         <label for="{{ form.androidEncoderFallback.id_for_label }}">安卓编码器回退（其他平台忽略）：</label>
