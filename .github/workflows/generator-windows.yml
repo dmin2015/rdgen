@@ -598,30 +598,16 @@ jobs:
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe "./SignOutput/rustdesk.exe"
 
-      - name: Add MSBuild to PATH
-        uses: microsoft/setup-msbuild@v2
+      # MSI 安装包已停用：nuget restore + msbuild 占整条流水线相当一部分耗时，
+      # 而自解压 exe 已能完成安装。如需恢复，从 git 历史取回本段与后续签名/上传里的 msi 引用。
 
-      - name: Build msi
-        continue-on-error: true
-        if: env.UPLOAD_ARTIFACT == 'true'
-        run: |
-          $myappname = "${{ env.appname }}" -replace '\s','_'
-          cp "rustdesk/${{ env.appname }}.exe" "rustdesk/${myappname}.exe" -ErrorAction SilentlyContinue
-          pushd ./res/msi
-          python preprocess.py --app-name "$myappname" --arp -d ../../rustdesk
-          nuget restore msi.sln
-          msbuild msi.sln -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10
-          cp ./Package/bin/x64/Release/en-us/Package.msi ../../SignOutput/rustdesk-latest.msi
-          mv ./Package/bin/x64/Release/en-us/Package.msi ../../SignOutput/rustdesk.msi
-          sha256sum ../../SignOutput/rustdesk.msi
-
-      - name: zip exe and msi
+      - name: zip exe
         continue-on-error: true
         shell: pwsh
         run: |
-          Compress-Archive -Path ./SignOutput/*.exe, ./SignOutput/*.msi -DestinationPath ./SignOutput/unsigned_files.zip -CompressionLevel Fastest
+          Compress-Archive -Path ./SignOutput/*.exe -DestinationPath ./SignOutput/unsigned_files.zip -CompressionLevel Fastest
 
-      - name: sign exe and msi
+      - name: sign exe
         continue-on-error: true
         shell: bash
         run: |
@@ -635,7 +621,7 @@ jobs:
             cp ./SignOutput/unsigned_files.zip ./SignOutput/signed_files.zip
           fi
 
-      - name: unzip exe and msi
+      - name: unzip exe
         continue-on-error: true
         shell: pwsh
         run: |
@@ -646,11 +632,6 @@ jobs:
       - name: rename rustdesk.exe to filename.exe
         run: |
           mv ./SignOutput/rustdesk.exe "./SignOutput/${{ env.filename }}.exe" || echo "rustdesk"
-
-      - name: rename rustdesk.msi to filename.msi
-        continue-on-error: true
-        run: |
-          mv ./SignOutput/rustdesk.msi "./SignOutput/${{ env.filename }}.msi" || echo "rustdesk"
 
       - name: Publish to rustdesk-api
         if: ${{ env.releaseApiUrl != '' && env.releaseToken != '' }}
@@ -668,8 +649,7 @@ jobs:
             --platform "windows" \
             --arch "x86_64" \
             --notes "rdgen build ${{ env.uuid }} (${{ env.VERSION }})" \
-            --file "./SignOutput/${{ env.filename }}.exe" \
-            --file "./SignOutput/${{ env.filename }}.msi"
+            --file "./SignOutput/${{ env.filename }}.exe"
 
       - name: Create GitHub Release and upload assets
         uses: softprops/action-gh-release@v2
@@ -683,7 +663,6 @@ jobs:
             - App Name: ${{ env.appname }}
           files: |
             ./SignOutput/${{ env.filename }}.exe
-            ./SignOutput/${{ env.filename }}.msi
           draft: false
           prerelease: false
 
