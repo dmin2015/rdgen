@@ -679,14 +679,14 @@ NEEDLES_149 = [
     "import 'dart:async';",
     'Timer? _rdgenHoldDragTimer;',
     '_rdgenArmHold(d.localPosition);',
-    'Timer(const Duration(milliseconds: 200), _rdgenHoldDragFire);',
-    'Timer(const Duration(milliseconds: 600), _rdgenHoldRightFire);',
+    'Timer(const Duration(milliseconds: 300), _rdgenHoldDragFire);',
+    'Timer(const Duration(milliseconds: 800), _rdgenHoldRightFire);',
     '_rdgenHoldDragging = true;',
     'await inputModel.tap(MouseButtons.right);',
     'ffi.canvasModel.panX(d.delta.dx);',
     'rdgenIsPinch',
-    'translate("Hold 0.2s")',
-    'translate("Hold 0.6s")',
+    'translate("Hold 0.3s")',
+    'translate("Hold 0.8s")',
     'translate("Canvas Move")',
 ]
 

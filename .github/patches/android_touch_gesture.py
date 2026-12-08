@@ -10,9 +10,9 @@ What it changes (only the mobile client, only in "Touch mode"):
 
   1. One-finger move  -> moves the canvas (pan) instead of dragging the remote
      mouse with the left button held down.
-  2. One-finger hold  -> holding the finger still for 200 ms arms mouse-drag
+  2. One-finger hold  -> holding the finger still for 300 ms arms mouse-drag
      mode: the left button is pressed on the next movement and released when
-     the finger is lifted. Holding still for 600 ms sends a right click at the
+     the finger is lifted. Holding still for 800 ms sends a right click at the
      finger position instead (no left button is pressed in that case).
   3. Two-finger gestures never move the canvas - one finger does the panning
      now. The gesture locks to a single mode on its first frames:
@@ -99,7 +99,7 @@ import 'dart:math';
       // Desktop or mobile "Touch mode"
       _lastTapDownDetails = d;
       // rdgen: arm the one-finger hold timers. Holding the finger still for
-      // 200 ms arms mouse-drag mode, 600 ms sends a right click.
+      // 300 ms arms mouse-drag mode, 800 ms sends a right click.
       _rdgenArmHold(d.localPosition);
     } else {
 """,
@@ -138,7 +138,7 @@ import 'dart:math';
 """,
         """      _touchModePanStarted = true;
       // rdgen: one-finger movement pans the canvas on mobile. Holding the
-      // finger still for 200 ms switches to mouse-drag mode and 600 ms sends
+      // finger still for 300 ms switches to mouse-drag mode and 800 ms sends
       // a right click (see the _rdgenHold* helpers below), so the left
       // button is pressed lazily by onOneFingerPanUpdate instead of here.
       if (!(isDesktop || isWebDesktop)) {
@@ -167,9 +167,9 @@ import 'dart:math';
         """    if (handleTouch && !_touchModePanStarted) {
       return;
     }
-    // rdgen: mobile touch mode. Movement pans the canvas, unless the 200 ms
+    // rdgen: mobile touch mode. Movement pans the canvas, unless the 300 ms
     // hold timer already armed mouse-drag mode, in which case the normal
-    // drag handling below runs with the left button held. After the 600 ms
+    // drag handling below runs with the left button held. After the 800 ms
     // right click the rest of the gesture is ignored.
     if (handleTouch && !(isDesktop || isWebDesktop)) {
       // Moving the finger ends the "held still" condition.
@@ -354,7 +354,7 @@ import 'dart:math';
     # ------------------------------------------------------------- onLongPress
     (
         'remote_input',
-        'onLongPress -> the 600 ms timer owns the right click',
+        'onLongPress -> the 800 ms timer owns the right click',
         """  onLongPress() async {
     if (isNotTouchBasedDevice()) {
       return;
@@ -366,7 +366,7 @@ import 'dart:math';
       return;
     }
     // rdgen: while the one-finger hold gesture is armed, the right click is
-    // sent by the 600 ms hold timer instead, to avoid a double right click.
+    // sent by the 800 ms hold timer instead, to avoid a double right click.
     if (handleTouch && _rdgenHoldDragging) {
       return;
     }
@@ -386,18 +386,18 @@ import 'dart:math';
   // rdgen: one-finger hold gestures for touch mode (mobile only).
   //
   // Quick tap = left click (onTapUp/onTap), moving finger = canvas pan
-  // (onOneFingerPanUpdate). Holding the finger still for 200 ms arms
+  // (onOneFingerPanUpdate). Holding the finger still for 300 ms arms
   // mouse-drag mode: the left button is pressed by the first movement after
-  // that and released when the finger is lifted. Holding it still for 600 ms
+  // that and released when the finger is lifted. Holding it still for 800 ms
   // sends a right click at the finger position instead.
   void _rdgenArmHold(Offset position) {
     _rdgenCancelHoldTimers();
     _rdgenHoldReset();
     _rdgenHoldPosition = position;
     _rdgenHoldDragTimer =
-        Timer(const Duration(milliseconds: 200), _rdgenHoldDragFire);
+        Timer(const Duration(milliseconds: 300), _rdgenHoldDragFire);
     _rdgenHoldRightTimer =
-        Timer(const Duration(milliseconds: 600), _rdgenHoldRightFire);
+        Timer(const Duration(milliseconds: 800), _rdgenHoldRightFire);
   }
 
   void _rdgenCancelHoldTimers() {
@@ -474,12 +474,12 @@ import 'dart:math';
                           GestureInfo(
                               width,
                               GestureIcons.iconGesturePressHold,
-                              translate("Hold 0.2s"),
+                              translate("Hold 0.3s"),
                               translate("Mouse Drag")),
                           GestureInfo(
                               width,
                               GestureIcons.iconGesturePressHold,
-                              translate("Hold 0.6s"),
+                              translate("Hold 0.8s"),
                               translate("Right Mouse")),
                           GestureInfo(
                               width,

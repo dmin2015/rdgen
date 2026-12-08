@@ -29,7 +29,7 @@ class GenerateForm(forms.Form):
     #Android touch mode gestures (Android builds only)
     androidTouchGesture = forms.ChoiceField(label="安卓触屏模式手势", choices=[
         ('default', '默认（官方手势）'),
-        ('canvasPan', '画布平移 + 长按手势（0.2 秒拖动 / 0.6 秒右键）+ 双指滚轮'),
+        ('canvasPan', '画布平移 + 长按手势（0.3 秒拖动 / 0.8 秒右键）+ 双指滚轮'),
     ], initial='default')
     #Android encoder fallback for the controlled device (Android builds only)
     androidEncoderFallback = forms.ChoiceField(label="安卓编码器回退", choices=[
