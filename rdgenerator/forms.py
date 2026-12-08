@@ -21,6 +21,11 @@ class GenerateForm(forms.Form):
         ('installationY', '否，允许安装'),
         ('installationN', '是，禁止安装')
     ], initial='installationY')
+    #Settings page content for an incoming-only ("仅接受连接") build
+    incomingSettings = forms.ChoiceField(label="仅被控版本的设置页", choices=[
+        ('default', '官方行为（隐藏「显示」页与出站相关选项）'),
+        ('full', '显示全部设置项（含新版本特性，只隐藏「控制他人」入口）')
+    ], initial='default', required=False)
     settings = forms.ChoiceField(label="禁用设置", choices=[
         ('settingsY', '否，允许修改设置'),
         ('settingsN', '是，禁止修改设置')

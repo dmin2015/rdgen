@@ -169,6 +169,15 @@ jobs:
           curl -sSL -o allow_unicode_app_name.py "${{ env.PATCH_BASE }}/allow_unicode_app_name.py"
           "$PY" allow_unicode_app_name.py --rustdesk-root .
 
+      - name: Apply show_all_settings patch
+        continue-on-error: true
+        if: ${{ startsWith(env.VERSION, '1.5') && env.showAllSettings == 'true' }}
+        shell: bash
+        run: |
+          PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
+          curl -sSL -o show_all_settings.py "${{ env.PATCH_BASE }}/show_all_settings.py"
+          "$PY" show_all_settings.py --rustdesk-root .
+
       - name: Restore bridge files
         uses: actions/download-artifact@master
         with:

@@ -83,6 +83,9 @@ def generator_view(request):
             direction = form.cleaned_data['direction']
             installation = form.cleaned_data['installation']
             settings = form.cleaned_data['settings']
+            # Only meaningful for the incoming-only build; ignored otherwise.
+            showAllSettings = (form.cleaned_data.get('incomingSettings') == 'full'
+                               and direction == 'incoming')
             appname = form.cleaned_data['appname']
             if not appname:
                 appname = "rustdesk"
@@ -315,6 +318,7 @@ def generator_view(request):
                 "androidTouchGesture": 'true' if androidTouchGesture == 'canvasPan' else 'false',
                 "androidEncoderFallback": 'true' if androidEncoderFallback == 'swH264' else 'false',
                 "androidMediaCodecProfile": 'true' if androidMediaCodecProfile == 'skipProfile' else 'false',
+                "showAllSettings": 'true' if showAllSettings else 'false',
                 "filename":filename
             }
 

@@ -285,6 +285,11 @@
                     {{ form.direction }}<br><br>
                     <label for="{{ form.installation.id_for_label }}">禁用安装：</label>
                     {{ form.installation }}<br><br>
+                    <div id="incomingSettingsRow">
+                        <label for="{{ form.incomingSettings.id_for_label }}">仅被控版本的设置页：</label>
+                        {{ form.incomingSettings }}
+                        <div class="help-text">仅当连接类型为「仅接受连接」时生效。<b>官方行为</b>：客户端会隐藏设置里的「显示」整页、键盘快捷键卡片，以及常规页里的出站选项（启用 Unicode 输入、新标签页打开连接、端口转发复用、双指打洞、WebRTC、会话间剪贴板同步等），所以升级到新版本后新增的选项也看不到。<b>显示全部设置项</b>：只隐藏主界面的「控制他人」入口，设置页与双向版完全一致，1.5.x 新增的「启用 Unicode 输入」「远程工具栏任意边缘停靠」「DRM 采集」等都会出现。被控场景下建议开启「启用 Unicode 输入」，否则被控端收不到部分 Unicode 字符。</div><br>
+                    </div>
                     <label for="{{ form.settings.id_for_label }}">禁用设置：</label>
                     {{ form.settings }}<br><br>
                     <label for="{{ form.androidappid.id_for_label }}">自定义安卓包名（替换 com.carriez.flutter_hbb，留空则使用默认）：</label>
