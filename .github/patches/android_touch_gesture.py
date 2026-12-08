@@ -312,25 +312,27 @@ import 'dart:math';
       final rdgenScaleRatio = d.scale / _scale;
       _scale = d.scale;
       if (_rdgenTwoFingerMode == 0) {
-        // Decide between pinch and swipe by comparing how far each signal has
-        // travelled towards its own threshold, instead of testing them one
-        // after the other on the first frame. Two fingers never move in
-        // perfect sync, so a plain vertical swipe wobbles d.scale by a few
-        // percent; the old 2% test locked that into zoom immediately, which is
-        // why scrolling was so hard to trigger.
+        // rdgen: rank both signals by how far each has travelled towards its
+        // own threshold. d.scale is cumulative for the whole gesture, and two
+        // fingers never slide in perfect sync, so that wobble keeps growing
+        // frame after frame: the old 4.7% test was already satisfied on the
+        // very first update, so every swipe got locked into zoom and the
+        // wheel was unreachable.
         //
-        //   pinch  -> finger span changes by 7%
-        //   swipe  -> focal point moves 40 px vertically
+        //   swipe -> focal point moved 24 px vertically
+        //   pinch -> finger span changed 10%
         //
-        // Whichever is further along wins (zoom gets a 1.5x head start, because
-        // a real pinch also drifts the focal point a little while a swipe only
-        // wobbles the span by a few percent), so a deliberate pinch still beats
-        // the focal drift it causes and a fast swipe wins within two frames.
+        // A swipe wins unless the span progress clearly leads (2x) AND the
+        // focal point barely moved: that combination only happens on a real
+        // pinch, because a pinch turns both fingers in opposite directions
+        // while the focal point stays put.
         _rdgenSwipeAccum += d.focalPointDelta.dy;
-        final rdgenZoomScore = (d.scale - 1.0).abs() / 0.07 * 1.5;
-        final rdgenScrollScore = _rdgenSwipeAccum.abs() / 40.0;
-        if (rdgenZoomScore > 1.0 || rdgenScrollScore > 1.0) {
-          _rdgenTwoFingerMode = rdgenZoomScore >= rdgenScrollScore ? 1 : 2;
+        final rdgenScrollProgress = _rdgenSwipeAccum.abs() / 24.0;
+        final rdgenZoomProgress = (d.scale - 1.0).abs() / 0.10;
+        if (rdgenScrollProgress >= 1.0 || rdgenZoomProgress >= 1.0) {
+          final rdgenPinch = rdgenZoomProgress >= rdgenScrollProgress * 2.0 &&
+              _rdgenSwipeAccum.abs() < 32.0;
+          _rdgenTwoFingerMode = rdgenPinch ? 1 : 2;
           _mouseScrollIntegral = 0;
         }
       }
