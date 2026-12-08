@@ -14,9 +14,13 @@ What it changes (only the mobile client, only in "Touch mode"):
      mode: the left button is pressed on the next movement and released when
      the finger is lifted. Holding still for 600 ms sends a right click at the
      finger position instead (no left button is pressed in that case).
-  3. Two-finger vertical swipe -> mouse wheel (scroll).
-     Two-finger horizontal swipe -> canvas pan (unchanged behaviour).
-     Pinch -> canvas zoom (unchanged behaviour).
+  3. Two-finger gestures never move the canvas - one finger does the panning
+     now. The gesture locks to a single mode on its first frames:
+       pinch            -> zoom in place around the anchor where the gesture
+                           started (no extra pan, so zooming cannot drag the
+                           canvas)
+       vertical swipe   -> mouse wheel (scroll)
+       horizontal swipe -> ignored
   4. The upstream long-press handling is neutralised while the rdgen hold
      gesture is armed, so the right click is not sent twice and the left
      button is not pressed twice.
@@ -65,6 +69,11 @@ import 'dart:math';
   Offset _doubleFinerTapPosition = Offset.zero;
 """,
         """  bool _touchModePanStarted = false;
+  // rdgen: two-finger gesture state (mobile touch mode). 0 = undecided,
+  // 1 = pinch zoom, 2 = mouse wheel. Two fingers never pan the canvas.
+  Offset _rdgenZoomAnchor = Offset.zero;
+  double _rdgenSwipeAccum = 0;
+  int _rdgenTwoFingerMode = 0;
   // rdgen: one-finger hold gestures in touch mode (mobile only).
   Timer? _rdgenHoldDragTimer;
   Timer? _rdgenHoldRightTimer;
@@ -258,6 +267,13 @@ import 'dart:math';
     _rdgenCancelHoldTimers();
     _rdgenReleaseHoldButton();
     _rdgenHoldReset();
+    // rdgen: reset the two-finger gesture state. The anchor captured here is
+    // reused for every zoom step below, so moving both fingers during a pinch
+    // cannot drag the canvas.
+    _scale = 1;
+    _rdgenZoomAnchor = d.focalPoint;
+    _rdgenSwipeAccum = 0;
+    _rdgenTwoFingerMode = 0;
     if (isNotTouchBasedDevice()) {
       return;
     }
@@ -277,15 +293,32 @@ import 'dart:math';
 """,
         """    } else {
       // mobile
-      // rdgen: two-finger vertical swipe = mouse wheel, two-finger horizontal
-      // swipe = canvas pan, pinch = canvas zoom.
+      // rdgen: two-finger gestures never pan the canvas. The gesture is locked
+      // to one mode on the first frames so it cannot switch mid-way:
+      //   pinch              -> zoom around the anchor captured at gesture start
+      //   vertical swipe     -> mouse wheel
+      //   horizontal swipe   -> ignored on purpose (single finger pans instead)
       final rdgenScaleRatio = d.scale / _scale;
-      final rdgenPanDelta = d.focalPointDelta;
       _scale = d.scale;
-      final rdgenIsPinch =
-          rdgenScaleRatio > 1.06 || rdgenScaleRatio < 0.94;
-      if (!rdgenIsPinch && rdgenPanDelta.dy.abs() > rdgenPanDelta.dx.abs()) {
-        _mouseScrollIntegral += rdgenPanDelta.dy / 6.0;
+      if (_rdgenTwoFingerMode == 0) {
+        // d.scale is cumulative for the gesture, so jitter cannot add up the
+        // way an accumulator would: >2% means a real pinch.
+        if ((d.scale - 1.0).abs() > 0.02) {
+          _rdgenTwoFingerMode = 1;
+        } else {
+          _rdgenSwipeAccum += d.focalPointDelta.dy;
+          if (_rdgenSwipeAccum.abs() > 12.0) {
+            _rdgenTwoFingerMode = 2;
+            _mouseScrollIntegral = 0;
+          }
+        }
+      }
+      if (_rdgenTwoFingerMode == 1) {
+        // updateScale() keeps the anchor point still by itself, so no panX /
+        // panY here: that was what dragged the canvas while zooming.
+        ffi.canvasModel.updateScale(rdgenScaleRatio, _rdgenZoomAnchor);
+      } else if (_rdgenTwoFingerMode == 2) {
+        _mouseScrollIntegral += d.focalPointDelta.dy / 6.0;
         if (_mouseScrollIntegral >= 1) {
           inputModel.scroll(1);
           _mouseScrollIntegral = 0;
@@ -293,10 +326,6 @@ import 'dart:math';
           inputModel.scroll(-1);
           _mouseScrollIntegral = 0;
         }
-      } else {
-        ffi.canvasModel.updateScale(rdgenScaleRatio, d.focalPoint);
-        ffi.canvasModel.panX(rdgenPanDelta.dx);
-        ffi.canvasModel.panY(rdgenPanDelta.dy);
       }
     }
 """,
