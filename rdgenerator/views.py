@@ -15,6 +15,7 @@ from django.conf import settings as _settings
 from django.db.models import Q
 from .forms import GenerateForm
 from .models import GithubRun
+from .rdsign import android_signing_env
 from PIL import Image
 from urllib.parse import quote
 
@@ -321,6 +322,12 @@ def generator_view(request):
                 "showAllSettings": 'true' if showAllSettings else 'false',
                 "filename":filename
             }
+            # Android builds must all use the same signature, otherwise the
+            # APK cannot update an installed copy. The keystore travels with
+            # the build secrets (see rdsign.py). Other platforms do not need
+            # it, so keep their payload small.
+            if platform == 'android':
+                inputs_raw.update(android_signing_env())
 
             temp_json_path = f"data_{uuid.uuid4()}.json"
 

@@ -46,8 +46,12 @@ env:
   # 1.5 source layout). Keep both sets and pick by version.
   PATCH_BASE: ${{ startsWith(inputs.version, '1.5') && format('https://raw.githubusercontent.com/{0}/{1}/.github/patches/1.5', github.repository, github.sha) || 'https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches' }}
   NDK_VERSION: "r28c"
-  #signing keys env variable checks
-  ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
+  # The Android signing key is not a repository secret anymore: rdgen bakes a
+  # fixed keystore into the encrypted build secrets (ANDROID_SIGNING_KEY,
+  # ANDROID_ALIAS, ANDROID_KEY_STORE_PASSWORD, ANDROID_KEY_PASSWORD) so every
+  # APK this workflow produces carries the same signature. Declaring the
+  # variable here would shadow the decrypted value, because workflow-level env
+  # wins over GITHUB_ENV.
   MACOS_P12_BASE64: "${{ secrets.MACOS_P12_BASE64 }}"
   UPLOAD_ARTIFACT: 'true'
   SIGN_BASE_URL: "${{ secrets.SIGN_BASE_URL }}"
@@ -812,8 +816,26 @@ jobs:
           export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
           # Increase Gradle JVM memory for CI builds
           sed -i "s/org.gradle.jvmargs=-Xmx1024M/org.gradle.jvmargs=-Xmx2g/g" ./flutter/android/gradle.properties
-          # temporary use debug sign config
-          sed -i "s/signingConfigs.release/signingConfigs.debug/g" ./flutter/android/app/build.gradle
+          # Sign the release APK with the keystore that came with the build
+          # secrets. gradle reads flutter/android/key.properties; the storeFile
+          # path is resolved relative to flutter/android/app. Without that file
+          # gradle silently falls back to the runner's debug keystore, which is
+          # regenerated on every run, so every APK got a different signature and
+          # an installed build could never be updated ("signatures do not
+          # match").
+          if [ -n "$ANDROID_SIGNING_KEY" ]; then
+            printf '%s' "$ANDROID_SIGNING_KEY" | base64 -d > ./flutter/android/app/rdgen-release.keystore
+            {
+              echo "storePassword=$ANDROID_KEY_STORE_PASSWORD"
+              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+              echo "keyAlias=$ANDROID_ALIAS"
+              echo "storeFile=rdgen-release.keystore"
+            } > ./flutter/android/key.properties
+            echo "Signing with the rdgen keystore (alias: $ANDROID_ALIAS)"
+          else
+            echo "::warning::ANDROID_SIGNING_KEY is missing from the build secrets - falling back to the runner's debug keystore, so this APK will not update an installed build."
+            sed -i "s/signingConfigs.release/signingConfigs.debug/g" ./flutter/android/app/build.gradle
+          fi
           case ${{ matrix.job.target }} in
             aarch64-linux-android)
             mkdir -p ./flutter/android/app/src/main/jniLibs/arm64-v8a
@@ -865,20 +887,19 @@ jobs:
           mv ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk ./${{ env.filename }}-${{ matrix.job.arch }}.apk
           popd
       
-      - uses: r0adkll/sign-android-release@v1
-        name: Sign app APK
-        continue-on-error: true
-        if: env.ANDROID_SIGNING_KEY != null
-        id: sign-rustdesk
-        with:
-          releaseDirectory: ./signed-apk
-          signingKeyBase64: ${{ secrets.ANDROID_SIGNING_KEY }}
-          alias: ${{ secrets.ANDROID_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        env:
-          # override default build-tools version (29.0.3) -- optional
-          BUILD_TOOLS_VERSION: "30.0.2"
+      - name: Verify APK signature
+        shell: bash
+        run: |
+          APK="./signed-apk/${{ env.filename }}-${{ matrix.job.arch }}.apk"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -n "$APKSIGNER" ]; then
+            # Print the certificate so two builds can be compared in the log
+            # when an update is refused with "signatures do not match".
+            "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/apk-certs.txt
+            grep -E "Signer #1 certificate" /tmp/apk-certs.txt || true
+          else
+            echo "apksigner not found, skipping the signature check"
+          fi
 
       - name: Publish to rustdesk-api
         if: ${{ env.releaseApiUrl != '' && env.releaseToken != '' }}
