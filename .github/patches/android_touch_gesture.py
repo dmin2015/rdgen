@@ -29,6 +29,12 @@ What it changes (only the mobile client, only in "Touch mode"):
      gesture is armed, so the right click is not sent twice and the left
      button is not pressed twice.
   5. The gesture help panel is updated so the labels match the new behaviour.
+  6. The gesture region is made opaque and expanded to the whole viewport, so
+     the one-finger pan also works outside the painted remote image (the
+     letterbox / black area around it) instead of only on the canvas itself.
+  7. One finger travels `_rdgenPanGain` canvas pixels per screen pixel (2.0 by
+     default). The upstream 1:1 mapping needed several full-screen swipes to
+     cross a large remote desktop.
 
 Desktop / web-desktop touch input and mouse mode keep the upstream behaviour.
 
@@ -85,7 +91,37 @@ import 'dart:math';
   bool _rdgenHoldRightSent = false;
   bool _rdgenHoldLeftDown = false;
   Offset _rdgenHoldPosition = Offset.zero;
+  // rdgen: canvas travel per finger pixel for the one-finger pan. 1.0 makes the
+  // canvas follow the finger 1:1 (upstream), which needs several swipes to
+  // cross a large remote screen; 2.0 halves that.
+  static const double _rdgenPanGain = 2.0;
   Offset _doubleFinerTapPosition = Offset.zero;
+""",
+    ),
+    # ------------------------------------------------------------- build()
+    (
+        'remote_input',
+        'gesture region -> opaque, full viewport',
+        """  Widget build(BuildContext context) {
+    return RawGestureDetector(
+      child: widget.child,
+      gestures: makeGestures(context),
+    );
+  }
+""",
+        """  Widget build(BuildContext context) {
+    // rdgen: make the gesture region itself hit-testable and let it fill the
+    // area it is given. Upstream leaves RawGestureDetector at the default
+    // HitTestBehavior.deferToChild, so a touch that lands outside the painted
+    // remote image (the letterbox around a canvas smaller than the screen) is
+    // never forwarded to the pan recognizer and one-finger panning looks dead
+    // there. opaque + expand captures the whole viewport instead.
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox.expand(child: widget.child),
+      gestures: makeGestures(context),
+    );
+  }
 """,
     ),
     # ------------------------------------------------------------- onTapDown
@@ -201,8 +237,10 @@ import 'dart:math';
         if (inputModel.relativeMouseMode.value) {
           await inputModel.sendMobileRelativeMouseMove(d.delta.dx, d.delta.dy);
         } else {
-          ffi.canvasModel.panX(d.delta.dx);
-          ffi.canvasModel.panY(d.delta.dy);
+          // rdgen: amplified 1:1 pan (see _rdgenPanGain). Both axes use the
+          // same factor so the canvas does not drift diagonally.
+          ffi.canvasModel.panX(d.delta.dx * _rdgenPanGain);
+          ffi.canvasModel.panY(d.delta.dy * _rdgenPanGain);
         }
         return;
       }
