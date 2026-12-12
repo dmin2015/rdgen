@@ -360,7 +360,11 @@ jobs:
           shell: bash
           command: |
             wget ${{ env.PATCH_BASE }}/hidecm.diff
-            git apply --ignore-whitespace hidecm.diff
+            # 1.5.5 改了这段被注释代码里的拼写（initital -> initial），1.5.0-1.5.4
+            # 的 hunk 上下文对不上，回退到 1.5.5 版本的同一补丁。
+            wget ${{ env.PATCH_BASE }}/hidecm_1.5.5.diff || true
+            git apply --ignore-whitespace hidecm.diff || \
+              git apply --ignore-whitespace hidecm_1.5.5.diff
         
       - name: removeNewVersionNotif
         continue-on-error: true

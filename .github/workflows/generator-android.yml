@@ -527,7 +527,12 @@ jobs:
           continue_on_error: true
           command: |
             wget ${{ env.PATCH_BASE }}/hidecm.diff
-            git apply --ignore-whitespace hidecm.diff
+            # 1.5.5 fixed a typo inside the very block this patch uncomments
+            # ("initital _hideCm" -> "initial _hideCm"), so the 1.5.0-1.5.4
+            # hunk context no longer matches. Retry with the 1.5.5 flavour.
+            wget ${{ env.PATCH_BASE }}/hidecm_1.5.5.diff || true
+            git apply --ignore-whitespace hidecm.diff || \
+              git apply --ignore-whitespace hidecm_1.5.5.diff
 
       - name: removeNewVersionNotif
         continue-on-error: true
