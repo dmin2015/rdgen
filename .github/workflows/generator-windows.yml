@@ -528,6 +528,15 @@ jobs:
               Write-Host "Ingore the printer driver error."
           }
 
+          # Neutralise the code-signing gate in printer_driver_adapter.dll.
+          # An unsigned (self-compiled) client makes adapter init() return 1,
+          # which kills the whole printer service: "printer service init failed".
+          if (Test-Path .\rustdesk\printer_driver_adapter.dll) {
+            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/patches/patch_printer_adapter.py" -OutFile patch_printer_adapter.py
+            python patch_printer_adapter.py .\rustdesk\printer_driver_adapter.dll
+            if ($LASTEXITCODE -ne 0) { Write-Error "printer adapter patch failed"; exit 1 }
+          }
+
       - name: icon stuff
         if: ${{ env.iconlink_url != 'false' }}
         continue-on-error: true
