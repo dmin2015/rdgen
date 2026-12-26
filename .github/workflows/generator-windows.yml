@@ -319,7 +319,9 @@ jobs:
           version: ${{ env.LLVM_VERSION }}
 
       - name: Install flutter
-        uses: subosito/flutter-action@v2.12.0 #https://github.com/subosito/flutter-action/issues/277
+        # Newer Git for Windows no longer ships unzip; flutter-action v2 latest
+        # falls back to Windows tar.exe to extract the zip (v2.12.0 fails).
+        uses: subosito/flutter-action@v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
