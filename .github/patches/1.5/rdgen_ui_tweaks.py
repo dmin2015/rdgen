@@ -12,6 +12,9 @@ Two desktop (Flutter) UI tweaks for the custom client:
 2. Address book group list
    - Replace the DropdownButton2 picker with a flat, always-visible list
      so every address book is shown without clicking a dropdown.
+   - Put a divider between adjacent address books.
+   - Keep the loading progress bar in a fixed-height slot so switching
+     address book does not push the panel down.
 
 Files touched
 -------------
@@ -207,6 +210,30 @@ def patch_address_book(root: Path) -> bool:
         log(f"SKIP {p.name} (already applied)")
         return True
 
+    # Keep the progress bar inside a fixed-height slot so that switching
+    # address book (progress shows/hides) never pushes the panel down.
+    old_progress = (
+        "              // NOT use Offstage to wrap LinearProgressIndicator\n"
+        "              if (gFFI.abModel.currentAbLoading.value &&\n"
+        "                  gFFI.abModel.currentAbEmpty)\n"
+        "                const LinearProgressIndicator(),"
+    )
+    new_progress = (
+        "              // rdgen: fixed-height progress slot so switching\n"
+        "              // address book does not shift the panel below\n"
+        "              SizedBox(\n"
+        "                height: 4.0,\n"
+        "                child: gFFI.abModel.currentAbLoading.value &&\n"
+        "                        gFFI.abModel.currentAbEmpty\n"
+        "                    ? const LinearProgressIndicator(minHeight: 4.0)\n"
+        "                    : null,\n"
+        "              ),"
+    )
+    if old_progress not in s:
+        log(f"ERROR: progress indicator anchor not found in {p.name}")
+        return False
+    s = s.replace(old_progress, new_progress, 1)
+
     # Replace the whole _buildAbDropdown method with a flat list.
     # Find the method boundaries: from its signature to the closing "  }"
     # before the next method definition.
@@ -239,47 +266,53 @@ def patch_address_book(root: Path) -> bool:
     final isOptFixed = isOptionFixed(kOptionCurrentAbName);
     return Obx(() {
       final currentName = gFFI.abModel.currentName.value;
+      final items = <Widget>[];
+      for (var i = 0; i < names.length; i++) {
+        final e = names[i];
+        if (i > 0) {
+          items.add(Divider(
+            height: 1,
+            thickness: 1,
+            indent: 8,
+            endIndent: 8,
+            color: Theme.of(context).dividerColor.withOpacity(0.15),
+          ));
+        }
+        final isSelected = e == currentName;
+        items.add(InkWell(
+          onTap: isOptFixed
+              ? null
+              : () {
+                  gFFI.abModel.setCurrentName(e);
+                  bind.setLocalFlutterOption(k: kOptionCurrentAbName, v: e);
+                },
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primary.withOpacity(0.15)
+                  : null,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              gFFI.abModel.translatedName(e),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ));
+      }
       return ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 220),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: names.map((e) {
-              final isSelected = e == currentName;
-              return InkWell(
-                onTap: isOptFixed
-                    ? null
-                    : () {
-                        gFFI.abModel.setCurrentName(e);
-                        bind.setLocalFlutterOption(
-                            k: kOptionCurrentAbName, v: e);
-                      },
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .withOpacity(0.15)
-                        : null,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    gFFI.abModel.translatedName(e),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              );
-            }).toList(),
+            children: items,
           ),
         ),
       );
@@ -291,7 +324,7 @@ def patch_address_book(root: Path) -> bool:
 
     s += f"\n// {MARKER}\n"
     p.write_text(s, encoding="utf-8")
-    log(f"OK {p.name} (flat address book list)")
+    log(f"OK {p.name} (flat address book list + dividers + fixed progress slot)")
     return True
 
 
