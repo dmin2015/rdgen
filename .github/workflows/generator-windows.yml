@@ -93,7 +93,30 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
-        
+
+      - name: Stage rdgen patches locally
+        shell: bash
+        run: |
+          # raw.githubusercontent.com sometimes returns 503 "Backend.max_conn
+          # reached" from Actions runners; keep a local copy of our own patches.
+          # Staged outside the workspace because the rustdesk checkout below
+          # cleans the workspace.
+          STAGE="$(cd .. && pwd -W)/rdgen-ci"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/patches/1.5" "$STAGE/scripts"
+          cp -r .github/patches/. "$STAGE/patches/"
+          cp scripts/publish_release.py "$STAGE/scripts/publish_release.py"
+          {
+            echo "RDGEN_CI_DIR=$STAGE"
+            echo "RDGEN_CI_PATCHES=$STAGE/patches"
+            if [[ "${{ inputs.version }}" == 1.5* ]]; then
+              echo "RDGEN_PATCH_DIR=$STAGE/patches/1.5"
+            else
+              echo "RDGEN_PATCH_DIR=$STAGE/patches"
+            fi
+          } >> "$GITHUB_ENV"
+          ls "$STAGE/patches/1.5" "$STAGE/scripts"
+
       - uses: actions/download-artifact@v4
         with:
           name: encrypted-secrets-zip
@@ -154,7 +177,7 @@ jobs:
         shell: bash
         run: |
           PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
-          curl -sSL -o allow_custom_update.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/patches/allow_custom_update.py"
+          cp "$RDGEN_CI_PATCHES/allow_custom_update.py" ./allow_custom_update.py
           "$PY" allow_custom_update.py \
             --rustdesk-root . \
             --update-url "${{ env.update_url }}" \
@@ -166,7 +189,7 @@ jobs:
         shell: bash
         run: |
           PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
-          curl -sSL -o allow_unicode_app_name.py "${{ env.PATCH_BASE }}/allow_unicode_app_name.py"
+          cp "$RDGEN_PATCH_DIR/allow_unicode_app_name.py" ./allow_unicode_app_name.py
           "$PY" allow_unicode_app_name.py --rustdesk-root .
 
       - name: Apply show_all_settings patch
@@ -175,7 +198,7 @@ jobs:
         shell: bash
         run: |
           PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
-          curl -sSL -o show_all_settings.py "${{ env.PATCH_BASE }}/show_all_settings.py"
+          cp "$RDGEN_PATCH_DIR/show_all_settings.py" ./show_all_settings.py
           "$PY" show_all_settings.py --rustdesk-root .
 
       - name: Apply rdgen_ui_tweaks patch
@@ -183,7 +206,7 @@ jobs:
         shell: bash
         run: |
           PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
-          curl -sSL -o rdgen_ui_tweaks.py "${{ env.PATCH_BASE }}/rdgen_ui_tweaks.py"
+          cp "$RDGEN_PATCH_DIR/rdgen_ui_tweaks.py" ./rdgen_ui_tweaks.py
           "$PY" rdgen_ui_tweaks.py --rustdesk-root .
 
       - name: Restore bridge files
@@ -307,10 +330,10 @@ jobs:
           max_attempts: 3
           shell: pwsh
           command: |
-            Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allowCustom.py -OutFile allowCustom.py
+            Copy-Item "$env:RDGEN_CI_PATCHES/allowCustom.py" -Destination allowCustom.py -Force
             python allowCustom.py
             # Remove Setup Server Tip
-            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/removeSetupServerTip.diff" -OutFile removeSetupServerTip.diff
+            Copy-Item "$env:RDGEN_PATCH_DIR/removeSetupServerTip.diff" -Destination removeSetupServerTip.diff -Force
             git apply --ignore-whitespace removeSetupServerTip.diff
 
       - name: Install LLVM and Clang
@@ -431,7 +454,7 @@ jobs:
           shell: pwsh
           continue_on_error: true
           command: |
-            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/cycle_monitor.diff" -OutFile cycle_monitor.diff
+            Copy-Item "$env:RDGEN_PATCH_DIR/cycle_monitor.diff" -Destination cycle_monitor.diff -Force
             git apply --ignore-whitespace cycle_monitor.diff
 
       - name: use X for offline display instead of orange circle
@@ -443,7 +466,7 @@ jobs:
           shell: pwsh
           continue_on_error: true
           command: |
-            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/xoffline.diff" -OutFile xoffline.diff
+            Copy-Item "$env:RDGEN_PATCH_DIR/xoffline.diff" -Destination xoffline.diff -Force
             git apply --ignore-whitespace xoffline.diff
 
       - name: removeNewVersionNotif
@@ -467,7 +490,7 @@ jobs:
           shell: pwsh
           continue_on_error: true
           command: |
-            Invoke-WebRequest -Uri "${{ env.PATCH_BASE }}/singleTagSelect.diff" -OutFile singleTagSelect.diff
+            Copy-Item "$env:RDGEN_PATCH_DIR/singleTagSelect.diff" -Destination singleTagSelect.diff -Force
             git apply --ignore-whitespace singleTagSelect.diff
 
       # - name: run as admin
@@ -534,7 +557,7 @@ jobs:
           # An unsigned (self-compiled) client makes adapter init() return 1,
           # which kills the whole printer service: "printer service init failed".
           if (Test-Path .\rustdesk\printer_driver_adapter.dll) {
-            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/patches/patch_printer_adapter.py" -OutFile patch_printer_adapter.py
+            Copy-Item "$env:RDGEN_CI_PATCHES/patch_printer_adapter.py" -Destination patch_printer_adapter.py -Force
             python patch_printer_adapter.py .\rustdesk\printer_driver_adapter.dll
             if ($LASTEXITCODE -ne 0) { Write-Error "printer adapter patch failed"; exit 1 }
           }
@@ -667,7 +690,7 @@ jobs:
         env:
           RELEASE_LATEST: ${{ env.releaseLatest }}
         run: |
-          curl -sSL -o publish_release.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/publish_release.py"
+          cp "$RDGEN_CI_DIR/scripts/publish_release.py" ./publish_release.py
           PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
           "$PY" publish_release.py \
             --api-url "${{ env.releaseApiUrl }}" \
